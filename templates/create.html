@@ -1,0 +1,399 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="create-page">
+    <div class="page-header">
+        <h2>Create New Task</h2>
+        <p>Enter your task in natural language below</p>
+    </div>
+
+    <div class="create-form-container">
+        <form id="taskForm" class="task-form">
+            <div class="form-group">
+                <label for="taskInput">Task Description</label>
+                <textarea 
+                    id="taskInput" 
+                    class="task-input" 
+                    placeholder="e.g., Remind me to submit the report by Friday, it's urgent"
+                    rows="4"
+                ></textarea>
+                <div class="form-hint">
+                    💡 Examples: "Buy groceries tomorrow", "Submit report by 22/12/2025", "Call client next Monday"
+                </div>
+                <div id="parserRecommendation" class="parser-recommendation" style="display: none;">
+                    <span id="recommendationText"></span>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Parser Selection</label>
+                <div class="parser-options">
+                    <label class="parser-option">
+                        <input type="radio" name="parser" value="auto" checked>
+                        <span>🤖 Auto (Recommended)</span>
+                    </label>
+                    <label class="parser-option">
+                        <input type="radio" name="parser" value="regex">
+                        <span>⚡ Fast (Regex)</span>
+                    </label>
+                    <label class="parser-option">
+                        <input type="radio" name="parser" value="gemini">
+                        <span>🧠 Smart (Gemini AI)</span>
+                    </label>
+                </div>
+            </div>
+            
+            <button type="submit" class="submit-btn" id="submitBtn">
+                <span id="submitText">Create Task</span>
+                <span id="submitLoader" class="loader" style="display: none;">⏳</span>
+            </button>
+        </form>
+
+        <div id="resultMessage" class="result-message" style="display: none;"></div>
+    </div>
+
+    <!-- Tasks Display Section -->
+    <div class="tasks-preview-container">
+        <!-- High Priority Tasks -->
+        <div class="tasks-section">
+            <div class="tasks-section-header">
+                <h3>🔴 High Priority Tasks</h3>
+                <button class="refresh-small-btn" onclick="loadTasks()">🔄</button>
+            </div>
+            <div class="tasks-scrollable" id="highPriorityTasks">
+                <div class="empty-state-small">No high priority tasks</div>
+            </div>
+        </div>
+
+        <!-- Recent Tasks -->
+        <div class="tasks-section">
+            <div class="tasks-section-header">
+                <h3>📋 Recently Created Tasks</h3>
+                <button class="refresh-small-btn" onclick="loadTasks()">🔄</button>
+            </div>
+            <div class="tasks-scrollable" id="recentTasks">
+                <div class="empty-state-small">No recent tasks</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('taskForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const input = document.getElementById('taskInput').value.trim();
+    const submitBtn = document.getElementById('submitBtn');
+    const submitText = document.getElementById('submitText');
+    const submitLoader = document.getElementById('submitLoader');
+    const resultMessage = document.getElementById('resultMessage');
+    
+    if (!input) {
+        showMessage('Please enter a task description', 'error');
+        return;
+    }
+    
+    // Show loading state
+    submitBtn.disabled = true;
+    submitText.style.display = 'none';
+    submitLoader.style.display = 'inline';
+    
+    try {
+        // Get selected parser
+        const selectedParser = document.querySelector('input[name="parser"]:checked').value;
+        
+        const response = await fetch('/api/tasks/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ 
+                input: input,
+                parser_type: selectedParser
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            let successMsg = '✅ Task created successfully!';
+            if (data.retry_attempted && data.retry_successful) {
+                successMsg = '✅ Task created successfully! (Retried after initial failure)';
+            }
+            showMessage(successMsg, 'success');
+            document.getElementById('taskInput').value = '';
+            // Refresh tasks display
+            loadTasks();
+        } else if (data.needs_clarification) {
+            showMessage(`❓ ${data.message}`, 'warning');
+        } else {
+            let errorMsg = `❌ Error: ${data.error}`;
+            if (data.retry_attempted) {
+                errorMsg = `❌ Error: Task creation failed after retry attempt. ${data.error}`;
+            }
+            showMessage(errorMsg, 'error');
+        }
+    } catch (error) {
+        showMessage(`❌ Error: ${error.message}`, 'error');
+    } finally {
+        submitBtn.disabled = false;
+        submitText.style.display = 'inline';
+        submitLoader.style.display = 'none';
+    }
+});
+
+function showMessage(message, type) {
+    const resultMessage = document.getElementById('resultMessage');
+    resultMessage.textContent = message;
+    resultMessage.className = `result-message ${type}`;
+    resultMessage.style.display = 'block';
+    
+    setTimeout(() => {
+        resultMessage.style.display = 'none';
+    }, 5000);
+}
+
+function formatDate(dateStr) {
+    if (!dateStr) return 'Not specified';
+    try {
+        const date = new Date(dateStr);
+        return date.toLocaleDateString('en-US', { 
+            year: 'numeric', 
+            month: 'short', 
+            day: 'numeric' 
+        });
+    } catch {
+        return dateStr;
+    }
+}
+
+function formatTime(dateStr) {
+    if (!dateStr) return '';
+    try {
+        const date = new Date(dateStr);
+        return date.toLocaleTimeString('en-US', { 
+            hour: '2-digit', 
+            minute: '2-digit' 
+        });
+    } catch {
+        return '';
+    }
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function createTaskCard(task, showCompleteBtn = true) {
+    const card = document.createElement('div');
+    card.className = 'task-card-small';
+    card.dataset.taskId = task.id;
+    
+    const dueDate = task.due_date_formatted ? formatDate(task.due_date_formatted) : 'Not specified';
+    const createdTime = formatTime(task.created_at);
+    
+    card.innerHTML = `
+        <div class="task-card-small-header">
+            <span class="task-id-small">${task.id}</span>
+            <span class="task-time-small">${createdTime}</span>
+        </div>
+        <div class="task-action-small">${escapeHtml(task.action || 'No action specified')}</div>
+        <div class="task-details-small">
+            <div class="task-detail-item-small">
+                <span class="detail-label-small">Due:</span>
+                <span class="detail-value-small">${dueDate}</span>
+            </div>
+            <div class="task-detail-item-small">
+                <span class="detail-label-small">Priority:</span>
+                <span class="detail-value-small priority-${task.priority}">${task.priority.toUpperCase()}</span>
+            </div>
+        </div>
+        ${showCompleteBtn ? `
+        <button class="mark-done-btn" onclick="markAsDone('${task.id}')">
+            ✓ Mark as Done
+        </button>
+        ` : ''}
+    `;
+    
+    return card;
+}
+
+async function loadTasks() {
+    try {
+        const response = await fetch('/api/tasks/recent');
+        const data = await response.json();
+        
+        // Render high priority tasks
+        const highContainer = document.getElementById('highPriorityTasks');
+        highContainer.innerHTML = '';
+        if (data.high_priority && data.high_priority.length > 0) {
+            data.high_priority.forEach(task => {
+                highContainer.appendChild(createTaskCard(task));
+            });
+        } else {
+            highContainer.innerHTML = '<div class="empty-state-small">No high priority tasks</div>';
+        }
+        
+        // Render recent tasks
+        const recentContainer = document.getElementById('recentTasks');
+        recentContainer.innerHTML = '';
+        if (data.recent && data.recent.length > 0) {
+            data.recent.forEach(task => {
+                recentContainer.appendChild(createTaskCard(task));
+            });
+        } else {
+            recentContainer.innerHTML = '<div class="empty-state-small">No recent tasks</div>';
+        }
+    } catch (error) {
+        console.error('Error loading tasks:', error);
+    }
+}
+
+async function markAsDone(taskId) {
+    try {
+        const response = await fetch(`/api/tasks/${taskId}/complete`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showMessage('✅ Task marked as completed!', 'success');
+            // Remove task from display
+            const taskCard = document.querySelector(`[data-task-id="${taskId}"]`);
+            if (taskCard) {
+                taskCard.style.opacity = '0.5';
+                taskCard.style.textDecoration = 'line-through';
+                setTimeout(() => {
+                    loadTasks(); // Reload to remove completed task
+                }, 500);
+            }
+        } else {
+            showMessage(`❌ Error: ${data.error}`, 'error');
+        }
+    } catch (error) {
+        showMessage(`❌ Error: ${error.message}`, 'error');
+    }
+}
+
+// Parser recommendation on input change
+let recommendationTimeout;
+
+function updateRecommendation() {
+    const input = document.getElementById('taskInput').value.trim();
+    const selectedParser = document.querySelector('input[name="parser"]:checked').value;
+    const recommendationDiv = document.getElementById('parserRecommendation');
+    const recommendationText = document.getElementById('recommendationText');
+    
+    // Clear previous timeout
+    clearTimeout(recommendationTimeout);
+    
+    // Show recommendation based on selected parser
+    if (selectedParser === 'auto') {
+        // For Auto mode, show recommendation based on input
+        if (input.length > 10) {
+            recommendationTimeout = setTimeout(async () => {
+                try {
+                    const response = await fetch('/api/tasks/recommend-parser', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ input: input })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    // Show what Auto mode will do with detailed explanation
+                    if (data.recommendation === 'gemini') {
+                        const inputLength = input.length;
+                        const isLong = inputLength > 100;
+                        const hasComplexity = input.includes(',') || input.includes('but') || input.includes('and also') || input.includes('before that');
+                        
+                        let detail = '';
+                        if (isLong && hasComplexity) {
+                            detail = `(Long input: ${inputLength} chars + multiple clauses detected)`;
+                        } else if (isLong) {
+                            detail = `(Long input: ${inputLength} chars)`;
+                        } else if (hasComplexity) {
+                            detail = `(Multiple clauses/complex structure detected)`;
+                        } else {
+                            detail = `(Complex query detected)`;
+                        }
+                        
+                        recommendationText.textContent = `🤖 Auto mode: Will use Gemini AI ${detail}`;
+                        recommendationDiv.className = 'parser-recommendation recommend-gemini';
+                    } else {
+                        const inputLength = input.length;
+                        let detail = '';
+                        if (inputLength <= 50) {
+                            detail = `(Short & simple: ${inputLength} chars, straightforward task)`;
+                        } else {
+                            detail = `(Simple structure: ${inputLength} chars, single task)`;
+                        }
+                        
+                        recommendationText.textContent = `🤖 Auto mode: Will use Fast (Regex) parser ${detail}`;
+                        recommendationDiv.className = 'parser-recommendation recommend-regex';
+                    }
+                    recommendationDiv.style.display = 'block';
+                } catch (error) {
+                    console.error('Recommendation error:', error);
+                    // Show fallback message
+                    recommendationText.textContent = `🤖 Auto mode: Will automatically choose parser - Regex for simple queries (<100 chars), Gemini AI for complex queries (>100 chars or multiple clauses)`;
+                    recommendationDiv.className = 'parser-recommendation recommend-regex';
+                    recommendationDiv.style.display = 'block';
+                }
+            }, 500); // Debounce 500ms
+        } else {
+            // Show default message for short input
+            recommendationText.textContent = `🤖 Auto mode: Will automatically choose parser - Regex for simple queries (<100 chars), Gemini AI for complex queries (>100 chars or multiple clauses)`;
+            recommendationDiv.className = 'parser-recommendation recommend-regex';
+            recommendationDiv.style.display = 'block';
+        }
+    } else if (selectedParser === 'regex') {
+        // Show message for Regex mode
+        recommendationText.textContent = `⚡ Fast (Regex) mode: Using pattern-based parsing for fast, simple task extraction`;
+        recommendationDiv.className = 'parser-recommendation recommend-regex';
+        recommendationDiv.style.display = 'block';
+    } else if (selectedParser === 'gemini') {
+        // Show message for Gemini mode
+        recommendationText.textContent = `🧠 Smart (Gemini AI) mode: Using AI for advanced understanding of complex, multi-part tasks`;
+        recommendationDiv.className = 'parser-recommendation recommend-gemini';
+        recommendationDiv.style.display = 'block';
+    }
+}
+
+// Attach event listeners after DOM loads
+document.addEventListener('DOMContentLoaded', function() {
+    // Attach input event listener
+    const taskInput = document.getElementById('taskInput');
+    if (taskInput) {
+        taskInput.addEventListener('input', updateRecommendation);
+    }
+    
+    // Update recommendation when parser selection changes
+    document.querySelectorAll('input[name="parser"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            updateRecommendation();
+        });
+    });
+    
+    // Show default recommendation since Auto is selected by default
+    const recommendationDiv = document.getElementById('parserRecommendation');
+    const recommendationText = document.getElementById('recommendationText');
+    recommendationText.textContent = `🤖 Auto mode: Will automatically choose parser - Regex for simple queries (<100 chars), Gemini AI for complex queries (>100 chars or multiple clauses)`;
+    recommendationDiv.className = 'parser-recommendation recommend-regex';
+    recommendationDiv.style.display = 'block';
+    
+    loadTasks();
+    // Auto-refresh every 5 seconds
+    setInterval(loadTasks, 5000);
+});
+</script>
+{% endblock %}
+

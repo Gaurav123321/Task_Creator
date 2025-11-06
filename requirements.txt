@@ -1,0 +1,29 @@
+# Task Management System - Python Dependencies
+# ==============================================
+
+# Web Framework
+# Flask for building the web interface
+flask>=2.0.0,<3.0.0
+
+# Date and Time Processing
+# python-dateutil for parsing various date formats (relative dates, natural language dates)
+python-dateutil>=2.8.2
+
+# AI/LLM Integration
+# Google Generative AI SDK for Gemini API integration
+google-generativeai>=0.3.0
+
+# Environment Variable Management
+# python-dotenv for loading .env files
+python-dotenv>=1.0.0
+
+# Standard Library Dependencies (included with Python, no installation needed):
+# - json (JSON parsing)
+# - os (Operating system interface)
+# - re (Regular expressions)
+# - datetime (Date and time handling)
+# - uuid (Unique ID generation)
+# - typing (Type hints)
+
+# Optional Dependencies (for future features):
+# openai>=1.0.0  # Uncomment if you want to add OpenAI support

@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="tasks-page">
+    <div class="page-header">
+        <h2>All Tasks</h2>
+        <button id="refreshBtn" class="refresh-btn">🔄 Refresh</button>
+    </div>
+
+    <div class="tasks-container">
+        <!-- High Priority Section -->
+        <div class="priority-section high-priority">
+            <div class="priority-header">
+                <h3>🔴 High Priority</h3>
+                <span class="task-count" id="highCount">0</span>
+            </div>
+            <div class="tasks-list" id="highTasks">
+                <div class="empty-state">No high priority tasks</div>
+            </div>
+        </div>
+
+        <!-- Medium Priority Section -->
+        <div class="priority-section medium-priority">
+            <div class="priority-header">
+                <h3>🟡 Medium Priority</h3>
+                <span class="task-count" id="mediumCount">0</span>
+            </div>
+            <div class="tasks-list" id="mediumTasks">
+                <div class="empty-state">No medium priority tasks</div>
+            </div>
+        </div>
+
+        <!-- Low Priority Section -->
+        <div class="priority-section low-priority">
+            <div class="priority-header">
+                <h3>🟢 Low Priority</h3>
+                <span class="task-count" id="lowCount">0</span>
+            </div>
+            <div class="tasks-list" id="lowTasks">
+                <div class="empty-state">No low priority tasks</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Completed Tasks Section -->
+    <div class="completed-section-container">
+        <div class="completed-section">
+            <div class="completed-header">
+                <h3>✅ Completed Tasks</h3>
+                <span class="task-count" id="completedCount">0</span>
+            </div>
+            <div class="tasks-list completed-tasks-list" id="completedTasks">
+                <div class="empty-state">No completed tasks</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let refreshInterval;
+
+function formatDate(dateStr) {
+    if (!dateStr) return 'Not specified';
+    try {
+        const date = new Date(dateStr);
+        return date.toLocaleDateString('en-US', { 
+            year: 'numeric', 
+            month: 'short', 
+            day: 'numeric' 
+        });
+    } catch {
+        return dateStr;
+    }
+}
+
+function formatTime(dateStr) {
+    if (!dateStr) return '';
+    try {
+        const date = new Date(dateStr);
+        return date.toLocaleTimeString('en-US', { 
+            hour: '2-digit', 
+            minute: '2-digit' 
+        });
+    } catch {
+        return '';
+    }
+}
+
+function createTaskCard(task) {
+    const card = document.createElement('div');
+    card.className = 'task-card';
+    card.dataset.taskId = task.id;
+    
+    const dueDate = task.due_date_formatted ? formatDate(task.due_date_formatted) : 'Not specified';
+    const createdTime = formatTime(task.created_at);
+    
+    card.innerHTML = `
+        <div class="task-header">
+            <span class="task-id">${task.id}</span>
+            <span class="task-time">${createdTime}</span>
+        </div>
+        <div class="task-action">${escapeHtml(task.action || 'No action specified')}</div>
+        <div class="task-details">
+            <div class="task-detail-item">
+                <span class="detail-label">Due:</span>
+                <span class="detail-value">${dueDate}</span>
+            </div>
+            ${task.due_date_raw ? `
+            <div class="task-detail-item">
+                <span class="detail-label">Original:</span>
+                <span class="detail-value">${escapeHtml(task.due_date_raw)}</span>
+            </div>
+            ` : ''}
+            <div class="task-detail-item">
+                <span class="detail-label">Status:</span>
+                <span class="detail-value status-${task.status}">${task.status.toUpperCase()}</span>
+            </div>
+            <div class="task-detail-item">
+                <span class="detail-label">Confidence:</span>
+                <span class="detail-value">${(task.confidence * 100).toFixed(0)}%</span>
+            </div>
+        </div>
+    `;
+    
+    return card;
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function createTaskCard(task, showCompleteBtn = false) {
+    const card = document.createElement('div');
+    card.className = 'task-card';
+    if (task.status === 'completed') {
+        card.classList.add('task-completed');
+    }
+    card.dataset.taskId = task.id;
+    
+    const dueDate = task.due_date_formatted ? formatDate(task.due_date_formatted) : 'Not specified';
+    const createdTime = formatTime(task.created_at);
+    
+    card.innerHTML = `
+        <div class="task-header">
+            <span class="task-id">${task.id}</span>
+            <span class="task-time">${createdTime}</span>
+        </div>
+        <div class="task-action">${escapeHtml(task.action || 'No action specified')}</div>
+        <div class="task-details">
+            <div class="task-detail-item">
+                <span class="detail-label">Due:</span>
+                <span class="detail-value">${dueDate}</span>
+            </div>
+            ${task.due_date_raw ? `
+            <div class="task-detail-item">
+                <span class="detail-label">Original:</span>
+                <span class="detail-value">${escapeHtml(task.due_date_raw)}</span>
+            </div>
+            ` : ''}
+            <div class="task-detail-item">
+                <span class="detail-label">Status:</span>
+                <span class="detail-value status-${task.status}">${task.status.toUpperCase()}</span>
+            </div>
+            <div class="task-detail-item">
+                <span class="detail-label">Confidence:</span>
+                <span class="detail-value">${(task.confidence * 100).toFixed(0)}%</span>
+            </div>
+            ${task.completed_at ? `
+            <div class="task-detail-item">
+                <span class="detail-label">Completed:</span>
+                <span class="detail-value">${formatDate(task.completed_at)} ${formatTime(task.completed_at)}</span>
+            </div>
+            ` : ''}
+        </div>
+        ${showCompleteBtn && task.status !== 'completed' ? `
+        <button class="mark-done-btn" onclick="markAsDone('${task.id}')">
+            ✓ Mark as Done
+        </button>
+        ` : ''}
+    `;
+    
+    return card;
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function renderTasks(tasks) {
+    const highTasks = tasks.high || [];
+    const mediumTasks = tasks.medium || [];
+    const lowTasks = tasks.low || [];
+    const completedTasks = tasks.completed || [];
+    
+    // Update counts
+    document.getElementById('highCount').textContent = highTasks.length;
+    document.getElementById('mediumCount').textContent = mediumTasks.length;
+    document.getElementById('lowCount').textContent = lowTasks.length;
+    document.getElementById('completedCount').textContent = completedTasks.length;
+    
+    // Render high priority
+    const highContainer = document.getElementById('highTasks');
+    highContainer.innerHTML = '';
+    if (highTasks.length === 0) {
+        highContainer.innerHTML = '<div class="empty-state">No high priority tasks</div>';
+    } else {
+        highTasks.forEach(task => {
+            highContainer.appendChild(createTaskCard(task, true));
+        });
+    }
+    
+    // Render medium priority
+    const mediumContainer = document.getElementById('mediumTasks');
+    mediumContainer.innerHTML = '';
+    if (mediumTasks.length === 0) {
+        mediumContainer.innerHTML = '<div class="empty-state">No medium priority tasks</div>';
+    } else {
+        mediumTasks.forEach(task => {
+            mediumContainer.appendChild(createTaskCard(task, true));
+        });
+    }
+    
+    // Render low priority
+    const lowContainer = document.getElementById('lowTasks');
+    lowContainer.innerHTML = '';
+    if (lowTasks.length === 0) {
+        lowContainer.innerHTML = '<div class="empty-state">No low priority tasks</div>';
+    } else {
+        lowTasks.forEach(task => {
+            lowContainer.appendChild(createTaskCard(task, true));
+        });
+    }
+    
+    // Render completed tasks
+    const completedContainer = document.getElementById('completedTasks');
+    completedContainer.innerHTML = '';
+    if (completedTasks.length === 0) {
+        completedContainer.innerHTML = '<div class="empty-state">No completed tasks</div>';
+    } else {
+        completedTasks.forEach(task => {
+            completedContainer.appendChild(createTaskCard(task, false));
+        });
+    }
+}
+
+async function markAsDone(taskId) {
+    try {
+        const response = await fetch(`/api/tasks/${taskId}/complete`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Reload tasks to show updated status
+            loadTasks();
+        } else {
+            alert(`Error: ${data.error}`);
+        }
+    } catch (error) {
+        alert(`Error: ${error.message}`);
+    }
+}
+
+async function loadTasks() {
+    try {
+        const response = await fetch('/api/tasks');
+        const data = await response.json();
+        renderTasks(data);
+    } catch (error) {
+        console.error('Error loading tasks:', error);
+    }
+}
+
+// Initial load
+loadTasks();
+
+// Refresh button
+document.getElementById('refreshBtn').addEventListener('click', loadTasks);
+
+// Auto-refresh every 3 seconds
+refreshInterval = setInterval(loadTasks, 3000);
+</script>
+{% endblock %}
+

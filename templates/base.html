@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>📋 Task Manager</h1>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="/create" class="nav-item {% if request.endpoint == 'create_page' %}active{% endif %}">
+                    <span class="nav-icon">➕</span>
+                    <span class="nav-text">Create Task</span>
+                </a>
+                <a href="/tasks" class="nav-item {% if request.endpoint == 'tasks_page' %}active{% endif %}">
+                    <span class="nav-icon">📝</span>
+                    <span class="nav-text">All Tasks</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
+

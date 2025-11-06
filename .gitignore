@@ -1,0 +1,9 @@
+.env
+EDGE_CASES.md
+node_modules/
+.DS_Store
+.vscode/        
+.idea/
+npm-debug.log
+*__pycache__/
+tasks/

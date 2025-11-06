@@ -1,0 +1,487 @@
+================================================================================
+TASK MANAGEMENT SYSTEM - TEST RESULTS
+================================================================================
+Test Date: 2025-11-06T16:27:39.943161
+Total Tests: 25
+Passed: 22
+Failed: 3
+Success Rate: 88.0%
+================================================================================
+
+
+================================================================================
+SECTION: Simple Queries (Regex)
+================================================================================
+
+Test 1: Simple task with relative date
+Input: 'Buy groceries tomorrow'
+Parser Mode: auto
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_93525609
+  action: buy groceries tomorrow
+  priority: medium
+  due_date: 2025-11-07
+  due_date_raw: tomorrow
+  confidence: 1.0
+  parser_used: unknown
+  parser_check: FAIL (expected regex, got )
+  priority_check: PASS
+  due_date_check: PASS
+--------------------------------------------------------------------------------
+
+Test 2: Day name date
+Input: 'Submit report by Friday'
+Parser Mode: auto
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_31f5b697
+  action: submit report
+  priority: medium
+  due_date: 2025-11-07
+  due_date_raw: friday
+  confidence: 1.0
+  parser_used: unknown
+  parser_check: FAIL (expected regex, got )
+  priority_check: PASS
+  due_date_check: PASS
+--------------------------------------------------------------------------------
+
+Test 3: Relative days
+Input: 'Call John in 3 days'
+Parser Mode: auto
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_c849326e
+  action: call john
+  priority: medium
+  due_date: 2025-11-30
+  due_date_raw: end of month
+  confidence: 1.0
+  parser_used: unknown
+  parser_check: FAIL (expected regex, got )
+  priority_check: PASS
+  due_date_check: PASS
+--------------------------------------------------------------------------------
+
+Test 4: High priority with date
+Input: 'Finish project urgently by next Monday'
+Parser Mode: auto
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_05460b78
+  action: finish project
+  priority: high
+  due_date: 2025-11-10
+  due_date_raw: next monday
+  confidence: 1.0
+  parser_used: unknown
+  parser_check: FAIL (expected regex, got )
+  priority_check: PASS
+  due_date_check: PASS
+--------------------------------------------------------------------------------
+
+Test 5: Low priority, no date
+Input: 'Review documents - low priority'
+Parser Mode: auto
+Expected Success: True
+Actual Success: False
+Status: FAIL
+Details:
+  error: None
+  needs_clarification: True
+  clarification_message: I need more information: when it's due. Could you please provide this detail?
+--------------------------------------------------------------------------------
+
+
+================================================================================
+SECTION: Complex Queries (Gemini AI)
+================================================================================
+
+Test 6: Multiple tasks with temporal relationships
+Input: 'I need to prepare the quarterly financial report for the board meeting next Thursday, but before that I should gather all the department updates by Tuesday, and also remember to book the conference room for the presentation. This is really urgent since the CEO will be attending.'
+Parser Mode: auto
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_111be8ae
+  action: prepare the quarterly financial report for the board meeting
+  priority: high
+  due_date: 2025-11-13
+  due_date_raw: next Thursday
+  confidence: 0.95
+  parser_used: unknown
+  parser_check: FAIL (expected gemini, got )
+  priority_check: PASS
+  due_date_check: PASS
+--------------------------------------------------------------------------------
+
+Test 7: Complex multi-step task with dependencies
+Input: 'Schedule a team meeting for next week to discuss the project timeline, and also send out calendar invites to all stakeholders. However, before that, I need to finalize the agenda and prepare the presentation slides.'
+Parser Mode: auto
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_c55ca1d1
+  action: finalize the agenda and prepare the presentation slides
+  priority: medium
+  due_date: 2025-11-13
+  due_date_raw: next week
+  confidence: 0.85
+  parser_used: unknown
+  parser_check: FAIL (expected gemini, got )
+  priority_check: PASS
+  due_date_check: PASS
+--------------------------------------------------------------------------------
+
+Test 8: Complex task with multiple dependencies
+Input: 'I should review the client proposal by end of week, but first I need to gather feedback from the sales team, and also check with legal about compliance requirements. This is critical for the upcoming deadline.'
+Parser Mode: auto
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_03819761
+  action: review the client proposal
+  priority: high
+  due_date: 2025-11-07
+  due_date_raw: by end of week
+  confidence: 0.85
+  parser_used: unknown
+  parser_check: FAIL (expected gemini, got )
+  priority_check: PASS
+  due_date_check: PASS
+--------------------------------------------------------------------------------
+
+
+================================================================================
+SECTION: Parser Mode Testing
+================================================================================
+
+Test 9: Force regex on simple query
+Input: 'Buy groceries tomorrow'
+Parser Mode: regex
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_4921bfa4
+  action: buy groceries tomorrow
+  priority: medium
+  due_date: 2025-11-07
+  due_date_raw: tomorrow
+  confidence: 1.0
+  parser_used: unknown
+  parser_check: PASS
+--------------------------------------------------------------------------------
+
+Test 10: Force Gemini on simple query
+Input: 'Buy groceries tomorrow'
+Parser Mode: gemini
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_a474ff7f
+  action: buy groceries
+  priority: medium
+  due_date: 2025-11-07
+  due_date_raw: tomorrow
+  confidence: 0.9
+  parser_used: unknown
+  parser_check: PASS
+--------------------------------------------------------------------------------
+
+Test 11: Force regex on complex query
+Input: 'I need to prepare the quarterly financial report for the board meeting next Thursday, but before that I should gather all the department updates by Tuesday'
+Parser Mode: regex
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_8db53fbc
+  action: prepare the quarterly financial report for the board meeting , but before that i should gather all the department updates
+  priority: medium
+  due_date: 2025-11-13
+  due_date_raw: thursday
+  confidence: 1.0
+  parser_used: unknown
+  parser_check: PASS
+--------------------------------------------------------------------------------
+
+
+================================================================================
+SECTION: Edge Cases & Date Formats
+================================================================================
+
+Test 12: DD/MM/YYYY format
+Input: 'Submit report by 22/12/2025'
+Parser Mode: auto
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_4c9fee0d
+  action: submit report /2025
+  priority: medium
+  due_date: 2025-12-22
+  due_date_raw: 22/12/2025
+  confidence: 1.0
+  parser_used: unknown
+  parser_check: FAIL (expected regex, got )
+  due_date_check: PASS
+--------------------------------------------------------------------------------
+
+Test 13: End of week
+Input: 'Complete task by end of week'
+Parser Mode: auto
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_9ce78618
+  action: complete task by end of week
+  priority: medium
+  due_date: 2025-11-07
+  due_date_raw: end of week
+  confidence: 1.0
+  parser_used: unknown
+  parser_check: FAIL (expected regex, got )
+  due_date_check: PASS
+--------------------------------------------------------------------------------
+
+Test 14: End of month
+Input: 'Finish project by end of month'
+Parser Mode: auto
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_00b82963
+  action: finish project by end of month
+  priority: medium
+  due_date: 2025-11-07
+  due_date_raw: end of week
+  confidence: 1.0
+  parser_used: unknown
+  parser_check: FAIL (expected regex, got )
+  due_date_check: PASS
+--------------------------------------------------------------------------------
+
+Test 15: This week day
+Input: 'Call client this Friday'
+Parser Mode: auto
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_d50e4f63
+  action: call client
+  priority: medium
+  due_date: 2025-11-07
+  due_date_raw: this friday
+  confidence: 1.0
+  parser_used: unknown
+  parser_check: FAIL (expected regex, got )
+  due_date_check: PASS
+--------------------------------------------------------------------------------
+
+Test 16: Next week
+Input: 'Review document next week'
+Parser Mode: auto
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_1ca54ff4
+  action: review document next week
+  priority: medium
+  due_date: 2025-11-13
+  due_date_raw: next week
+  confidence: 1.0
+  parser_used: unknown
+  parser_check: FAIL (expected regex, got )
+  due_date_check: PASS
+--------------------------------------------------------------------------------
+
+
+================================================================================
+SECTION: Invalid Inputs
+================================================================================
+
+Test 17: Greeting - not a task
+Input: 'hello'
+Parser Mode: auto
+Expected Success: False
+Actual Success: False
+Status: PASS
+Details:
+  error: Action appears to be a greeting: 'hello'
+  needs_clarification: True
+  clarification_message: I understand you said 'hello', but I need more details about the actual task.
+--------------------------------------------------------------------------------
+
+Test 18: Single word - no action verb
+Input: 'groceries'
+Parser Mode: auto
+Expected Success: False
+Actual Success: False
+Status: PASS
+Details:
+  error: None
+  needs_clarification: True
+  clarification_message: I need more information: when it's due. Could you please provide this detail?
+--------------------------------------------------------------------------------
+
+Test 19: Empty input
+Input: ''
+Parser Mode: auto
+Expected Success: False
+Actual Success: False
+Status: PASS
+Details:
+  error: Input too short. Please provide a proper task description.
+  needs_clarification: True
+  clarification_message: Please describe what task you want me to create.
+--------------------------------------------------------------------------------
+
+Test 20: Too short, greeting
+Input: 'hi'
+Parser Mode: auto
+Expected Success: False
+Actual Success: False
+Status: PASS
+Details:
+  error: Input too short. Please provide a proper task description.
+  needs_clarification: True
+  clarification_message: Please describe what task you want me to create.
+--------------------------------------------------------------------------------
+
+Test 21: Context only, no actual task
+Input: 'This is really urgent since the CEO will be attending'
+Parser Mode: auto
+Expected Success: False
+Actual Success: False
+Status: PASS
+Details:
+  error: None
+  needs_clarification: True
+  clarification_message: I need more information: when it's due. Could you please provide this detail?
+--------------------------------------------------------------------------------
+
+
+================================================================================
+SECTION: Priority Variations
+================================================================================
+
+Test 22: ASAP = high priority
+Input: 'Fix the critical bug ASAP'
+Parser Mode: auto
+Expected Success: True
+Actual Success: False
+Status: FAIL
+Details:
+  error: None
+  needs_clarification: True
+  clarification_message: I need more information: when it's due. Could you please provide this detail?
+--------------------------------------------------------------------------------
+
+Test 23: Not urgent = low priority
+Input: 'This is not urgent, but I should review it someday'
+Parser Mode: auto
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_f1d816f2
+  action: review it
+  priority: low
+  due_date: 
+  due_date_raw: someday
+  confidence: 0.8
+  parser_used: unknown
+  parser_check: FAIL (expected regex, got )
+  priority_check: PASS
+--------------------------------------------------------------------------------
+
+Test 24: Important = high priority
+Input: 'Important: Finish the report by Friday'
+Parser Mode: auto
+Expected Success: True
+Actual Success: True
+Status: PASS
+Details:
+  task_id: task_2066b147
+  action: : finish the report
+  priority: high
+  due_date: 2025-11-07
+  due_date_raw: friday
+  confidence: 1.0
+  parser_used: unknown
+  parser_check: FAIL (expected regex, got )
+  priority_check: PASS
+--------------------------------------------------------------------------------
+
+Test 25: Optional = low priority
+Input: 'Optional task whenever you have time'
+Parser Mode: auto
+Expected Success: True
+Actual Success: False
+Status: FAIL
+Details:
+  error: None
+  needs_clarification: True
+  clarification_message: I need more information: when it's due. Could you please provide this detail?
+--------------------------------------------------------------------------------
+
+
+================================================================================
+SUMMARY BY SECTION
+================================================================================
+
+Simple Queries (Regex):
+  Total: 5
+  Passed: 4
+  Failed: 1
+  Success Rate: 80.0%
+
+Complex Queries (Gemini AI):
+  Total: 3
+  Passed: 3
+  Failed: 0
+  Success Rate: 100.0%
+
+Parser Mode Testing:
+  Total: 3
+  Passed: 3
+  Failed: 0
+  Success Rate: 100.0%
+
+Edge Cases & Date Formats:
+  Total: 5
+  Passed: 5
+  Failed: 0
+  Success Rate: 100.0%
+
+Invalid Inputs:
+  Total: 5
+  Passed: 5
+  Failed: 0
+  Success Rate: 100.0%
+
+Priority Variations:
+  Total: 4
+  Passed: 2
+  Failed: 2
+  Success Rate: 50.0%
+
