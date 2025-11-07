@@ -13,7 +13,7 @@ load_dotenv()
 def print_task_success(task: dict):
     """Print task creation success message with formatted details."""
     print("\n" + "=" * 70)
-    print("✅ TASK CREATED SUCCESSFULLY!")
+    print(" TASK CREATED SUCCESSFULLY!")
     print("=" * 70)
     print(f"Task ID:      {task['id']}")
     print(f"Action:       {task['action']}")
@@ -34,7 +34,7 @@ def print_task_success(task: dict):
 
 def print_error(error_msg: str):
     """Print error message."""
-    print("\n" + "❌ ERROR: " + error_msg)
+    print("\n" + " ERROR: " + error_msg)
     print()
 
 
@@ -48,7 +48,7 @@ def main():
     orchestrator = Orchestrator()
     
     print("=" * 70)
-    print("📋 TASK MANAGEMENT SYSTEM")
+    print(" TASK MANAGEMENT SYSTEM")
     print("=" * 70)
     print("Enter your task requests in natural language.")
     print("Examples:")
@@ -72,7 +72,7 @@ def main():
                 continue
             
             if user_input.lower() in ['quit', 'exit', 'q']:
-                print("\n👋 Goodbye! Have a productive day!")
+                print("\n Goodbye! Have a productive day!")
                 break
             
             if user_input.lower() in ['help', 'h']:
@@ -97,7 +97,7 @@ def main():
             # Process task request with clarification callback
             def clarification_handler(message: str) -> str:
                 """Handle clarification requests interactively."""
-                print(f"\n❓ {message}")
+                print(f"\n {message}")
                 return get_user_input("Your response: ")
             
             # Process the task request
@@ -111,14 +111,14 @@ def main():
                 print_task_success(result['task'])
             elif result.get('needs_clarification'):
                 # This shouldn't happen if callback is provided, but handle it
-                print(f"\n❓ {result.get('clarification_message', 'Need more information')}")
+                print(f"\n {result.get('clarification_message', 'Need more information')}")
                 print()
             else:
                 error_msg = result.get('error', 'Unknown error occurred')
                 print_error(error_msg)
         
         except KeyboardInterrupt:
-            print("\n\n👋 Interrupted. Goodbye!")
+            print("\n\n Interrupted. Goodbye!")
             break
         except Exception as e:
             print_error(f"Unexpected error: {str(e)}")
